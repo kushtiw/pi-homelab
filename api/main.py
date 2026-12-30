@@ -1,8 +1,9 @@
 import shutil
 from pathlib import Path
-from uuid import uuid4
+from uuid import uuid4, UUID
 
-from fastapi import FastAPI, UploadFile
+from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 app = FastAPI(title="Pi Homelab File API")
 
@@ -31,3 +32,11 @@ def upload_file(file: UploadFile):
         "filename": file.filename,
         "size": destination.stat().st_size,
     }
+
+
+@app.get("/files/{file_id}")
+def download_file(file_id: UUID):
+    path = UPLOAD_DIR / str(file_id)               
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="File not found") 
+    return FileResponse(path)
