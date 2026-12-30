@@ -32,3 +32,15 @@
 
 | Fan | Off | 991 RPM |
 
+## Problem: SSD failed before migration (2026-12-28 to 2026-12-30)
+**Symptom:** SMART overall health FAILED on WD Blue SA510 1TB, firmware 52020100
+**Evidence:**
+- 0 reallocated sectors, 0 uncorrectable errors, 1,757 hours used
+- Windows couldn't open the drive and froze while it was connected
+- SANDISK Dashboard couldn't detect it
+- Linux could read the files with a read-only mount
+- Direct write test failed with an I/O error (0 bytes written)
+
+**Suspected cause:** Firmware bug (vendor fix in 52046100), not confirmed
+**Outcome:** Drive is effectively read-only. No project data was lost. Staying on microSD and making a warranty claim.
+**Lesson:** Check SMART health and test writes before trusting a used drive.
