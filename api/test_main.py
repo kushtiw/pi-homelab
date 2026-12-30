@@ -1,0 +1,48 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import SQLModel, create_engine
+
+import main
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    test_engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    SQLModel.metadata.create_all(test_engine)
+    test_uploads = tmp_path / "uploads"
+    test_uploads.mkdir()
+
+    monkeypatch.setattr(main, "engine", test_engine)
+    monkeypatch.setattr(main, "UPLOAD_DIR", test_uploads)
+    yield TestClient(main.app)
+    test_engine.dispose()
+
+
+def upload(client):
+    response = client.post("/files", files={"file": ("hello.txt", b"hi there", "text/plain")})
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def test_health(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_upload_then_download(client):
+    file_id = upload(client)
+    response = client.get(f"/files/{file_id}")
+    assert response.status_code == 200
+    assert response.content == b"hi there"
+
+def test_delete(client):
+    file_id = upload(client)
+    response = client.delete(f"/files/{file_id}")
+    assert response.status_code == 204
+
+    response = client.get(f"/files/{file_id}")
+    assert response.status_code == 404
+
+    response = client.get("/files")
+    assert response.json() == []
