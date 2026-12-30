@@ -60,3 +60,15 @@ def download_file(file_id: UUID):
     if record is None or not path.exists():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(path, filename=record.name, media_type=record.content_type)
+
+@app.delete("/files/{file_id}", status_code=204)
+def delete_file(file_id: UUID):
+    with Session(engine) as session:
+        record = session.get(StoredFile, str(file_id))
+        if record is None:
+            raise HTTPException(status_code=404, detail="File not found")
+        session.delete(record)
+        session.commit()
+
+    path = UPLOAD_DIR / str(file_id)
+    path.unlink(missing_ok=True)
