@@ -30,3 +30,11 @@
 
 \*\*Revisit when:\*\* I need access from a second device. Add a separate key for it.
 
+\## 004: FastAPI over Spring Boot (2026-12-30)
+
+\*\*Why:\*\* I can build the API faster in Python and spend more time on deployment, monitoring and load testing, which are the focus of this project.
+
+\*\*Tradeoff:\*\* Less practice with Java, which many banks use.
+
+\*\*Revisit when:\*\* Load testing shows Python itself is the bottleneck.
+
