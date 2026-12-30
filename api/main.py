@@ -1,14 +1,18 @@
 import shutil
 from pathlib import Path
-from uuid import uuid4, UUID
+from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from sqlmodel import Session, select
+
+from database import StoredFile, create_tables, engine
 
 app = FastAPI(title="Pi Homelab File API")
 
 UPLOAD_DIR = Path(__file__).parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
+create_tables()
 
 
 @app.get("/health")
@@ -27,16 +31,32 @@ def upload_file(file: UploadFile):
     destination = UPLOAD_DIR / file_id
     with destination.open("wb") as out:
         shutil.copyfileobj(file.file, out)
-    return {
-        "id": file_id,
-        "filename": file.filename,
-        "size": destination.stat().st_size,
-    }
+
+    record = StoredFile(
+        id=file_id,
+        name=file.filename or "unnamed",
+        content_type=file.content_type or "application/octet-stream",
+        size=destination.stat().st_size,
+    )
+    with Session(engine) as session:
+        session.add(record)
+        session.commit()
+        session.refresh(record)
+    return record
+
+
+@app.get("/files")
+def list_files():
+    with Session(engine) as session:
+        return session.exec(select(StoredFile)).all()
 
 
 @app.get("/files/{file_id}")
 def download_file(file_id: UUID):
-    path = UPLOAD_DIR / str(file_id)               
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="File not found") 
-    return FileResponse(path)
+    with Session(engine) as session:
+        record = session.get(StoredFile, str(file_id))
+
+    path = UPLOAD_DIR / str(file_id)
+    if record is None or not path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    return FileResponse(path, filename=record.name, media_type=record.content_type)
