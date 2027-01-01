@@ -1,3 +1,7 @@
+import os
+
+os.environ["SECRET_KEY"] = "test-key-only-used-by-the-tests-123456"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import SQLModel, create_engine
@@ -60,3 +64,14 @@ def test_duplicate_username(client):
     client.post("/users", json=details)
     response = client.post("/users", json=details)
     assert response.status_code == 409
+
+def test_login(client):
+    client.post("/users", json={"username": "alice", "password": "banana123"})
+    response = client.post("/login", data={"username": "alice", "password": "banana123"})
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
+def test_login_wrong_password(client):
+    client.post("/users", json={"username": "alice", "password": "banana123"})
+    response = client.post("/login", data={"username": "alice", "password": "apple123"})
+    assert response.status_code == 401

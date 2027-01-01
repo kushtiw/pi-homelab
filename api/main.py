@@ -1,8 +1,14 @@
 import shutil
 from pathlib import Path
 from uuid import UUID, uuid4
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi.security import OAuth2PasswordRequestForm
+
+from auth import create_token
+
+
 from fastapi.responses import FileResponse
 from pwdlib import PasswordHash
 from sqlmodel import Session, select
@@ -86,3 +92,12 @@ def create_user(data: UserCreate):
         session.commit()
         session.refresh(user)
     return user
+
+
+@app.post("/login")
+def login(form: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    with Session(engine) as session:
+        user = session.exec(select(User).where(User.username == form.username)).first()
+    if user is None or not hasher.verify(form.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Wrong username or password")
+    return {"access_token": create_token(user.id), "token_type": "bearer"}
