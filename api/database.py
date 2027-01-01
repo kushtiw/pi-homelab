@@ -17,3 +17,18 @@ class StoredFile(SQLModel, table=True):
 
 def create_tables():
     SQLModel.metadata.create_all(engine)
+
+class User(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    username: str = Field(unique=True, index=True)
+    password_hash: str
+
+
+class UserCreate(SQLModel):
+    username: str = Field(min_length=3, max_length=30)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserPublic(SQLModel):
+    id: int
+    username: str

@@ -44,3 +44,6 @@
 **Suspected cause:** Firmware bug (vendor fix in 52046100), not confirmed
 **Outcome:** Drive is effectively read-only. No project data was lost. Staying on microSD and making a warranty claim.
 **Lesson:** Check SMART health and test writes before trusting a used drive.
+
+## Testing lesson (2026-12-30)
+Removed session.commit() from delete on purpose and the test still passed, because the missing file alone caused a 404. Added a check that the file is gone from the list, which catches it.

@@ -36,6 +36,7 @@ def test_upload_then_download(client):
     assert response.status_code == 200
     assert response.content == b"hi there"
 
+
 def test_delete(client):
     file_id = upload(client)
     response = client.delete(f"/files/{file_id}")
@@ -46,3 +47,16 @@ def test_delete(client):
 
     response = client.get("/files")
     assert response.json() == []
+
+
+def test_create_user(client):
+    response = client.post("/users", json={"username": "alice", "password": "banana123"})
+    assert response.status_code == 201
+    assert response.json() == {"id": 1, "username": "alice"}
+    
+
+def test_duplicate_username(client):
+    details = {"username": "alice", "password": "banana123"}
+    client.post("/users", json=details)
+    response = client.post("/users", json=details)
+    assert response.status_code == 409

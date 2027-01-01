@@ -4,15 +4,17 @@ from uuid import UUID, uuid4
 
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from pwdlib import PasswordHash
 from sqlmodel import Session, select
 
-from database import StoredFile, create_tables, engine
+from database import StoredFile, User, UserCreate, UserPublic, create_tables, engine
 
 app = FastAPI(title="Pi Homelab File API")
 
 UPLOAD_DIR = Path(__file__).parent / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
 create_tables()
+hasher = PasswordHash.recommended()
 
 
 @app.get("/health")
@@ -72,3 +74,15 @@ def delete_file(file_id: UUID):
 
     path = UPLOAD_DIR / str(file_id)
     path.unlink(missing_ok=True)
+
+@app.post("/users", response_model=UserPublic, status_code=201)
+def create_user(data: UserCreate):
+    with Session(engine) as session:
+        existing = session.exec(select(User).where(User.username == data.username)).first()
+        if existing is not None:
+            raise HTTPException(status_code=409, detail="Username already taken")
+        user = User(username=data.username, password_hash=hasher.hash(data.password))
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+    return user
